@@ -1,0 +1,50 @@
+{
+  "name": "ontask",
+  "version": "1.0.0",
+  "description": "A tray app that helps you stay on task with screenshot-based focus tracking.",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "assets:generate": "node scripts/generate-build-assets.mjs",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "package": "npm run assets:generate && npm run build && electron-builder --dir --config electron-builder.yml",
+    "dist": "npm run assets:generate && npm run build && electron-builder --config electron-builder.yml",
+    "dist:mac": "npm run assets:generate && npm run build && electron-builder --mac dmg zip --config electron-builder.yml",
+    "dist:win": "npm run assets:generate && npm run build && electron-builder --win nsis --config electron-builder.yml",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/all.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andykr1k/OnTask.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/andykr1k/OnTask/issues"
+  },
+  "homepage": "https://github.com/andykr1k/OnTask#readme",
+  "dependencies": {
+    "active-win": "^8.2.1",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "screenshot-desktop": "^1.15.4",
+    "sql.js": "^1.14.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.4",
+    "electron": "^41.2.2",
+    "electron-builder": "^26.8.1",
+    "electron-vite": "^5.0.0",
+    "sharp": "^0.34.5",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.3",
+    "vite": "^7.3.2"
+  }
+}

@@ -1,0 +1,52 @@
+appId: com.andykr1k.ontask
+productName: OnTask
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**/*
+  - package.json
+  - '!src/**'
+  - '!test/**'
+  - '!scripts/**'
+  - '!README.md'
+  - '!{.env,.env.*,src/.env,src/.env.*}'
+  - '!tsconfig.json'
+  - '!electron.vite.config.ts'
+asarUnpack:
+  - node_modules/active-win/main
+  - node_modules/screenshot-desktop/lib/win32/**
+  - node_modules/sql.js/dist/*.wasm
+npmRebuild: false
+mac:
+  category: public.app-category.productivity
+  icon: icon.png
+  target:
+    - dmg
+    - zip
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  identity: null
+  hardenedRuntime: false
+win:
+  icon: icon.png
+  executableName: OnTask
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  artifactName: ${productName}-${version}-Setup-${arch}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  shortcutName: OnTask
+  uninstallDisplayName: OnTask
+dmg:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  icon: icon.png
+  background: dmg-background.png
+  window:
+    width: 620
+    height: 420
