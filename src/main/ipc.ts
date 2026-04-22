@@ -18,5 +18,18 @@ export const registerIpc = (controller: AppController): void => {
   );
   ipcMain.handle(IPC_CHANNELS.openDashboard, () => controller.openDashboard());
   ipcMain.handle(IPC_CHANNELS.openOnboarding, () => controller.openOnboarding());
+  ipcMain.handle(IPC_CHANNELS.openSettings, () => controller.openSettings());
+  ipcMain.handle(IPC_CHANNELS.requestAccessibilityAccess, () =>
+    controller.requestAccessibilityAccess()
+  );
+  ipcMain.handle(IPC_CHANNELS.requestScreenRecordingAccess, () =>
+    controller.requestScreenRecordingAccess()
+  );
+  ipcMain.handle(IPC_CHANNELS.openAccessibilitySettings, () =>
+    controller.openAccessibilitySettings()
+  );
+  ipcMain.handle(IPC_CHANNELS.openScreenRecordingSettings, () =>
+    controller.openScreenRecordingSettings()
+  );
   ipcMain.handle(IPC_CHANNELS.refreshPermissions, () => controller.refreshPermissions());
 };

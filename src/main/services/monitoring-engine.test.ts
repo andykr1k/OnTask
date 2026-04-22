@@ -15,6 +15,9 @@ const tasks: Task[] = [
 ];
 
 const settings: Settings = {
+  theme: 'system',
+  openAIApiKey: '',
+  openAIModel: 'gpt-4.1-mini',
   cloudClassifierEnabled: true,
   overlayEnabled: true,
   samplingIntervalSec: 60

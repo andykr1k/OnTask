@@ -10,6 +10,11 @@ export const IPC_CHANNELS = {
   dismissOverlay: 'ontask:dismiss-overlay',
   openDashboard: 'ontask:open-dashboard',
   openOnboarding: 'ontask:open-onboarding',
+  openSettings: 'ontask:open-settings',
+  requestAccessibilityAccess: 'ontask:request-accessibility-access',
+  requestScreenRecordingAccess: 'ontask:request-screen-recording-access',
+  openAccessibilitySettings: 'ontask:open-accessibility-settings',
+  openScreenRecordingSettings: 'ontask:open-screen-recording-settings',
   refreshPermissions: 'ontask:refresh-permissions',
   subscribeState: 'ontask:state-changed'
 } as const;

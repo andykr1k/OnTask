@@ -3,6 +3,7 @@ export type SessionStatus = 'active' | 'completed';
 export type AttentionStatus = 'on_task' | 'off_task' | 'uncertain';
 export type ClassifierSource = 'local' | 'cloud' | 'manual';
 export type PermissionState = 'granted' | 'denied' | 'not-determined' | 'unsupported';
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface Task {
   id: string;
@@ -51,6 +52,9 @@ export interface PermissionStatus {
 }
 
 export interface Settings {
+  theme: ThemePreference;
+  openAIApiKey: string;
+  openAIModel: string;
   cloudClassifierEnabled: boolean;
   samplingIntervalSec: number;
   overlayEnabled: boolean;
@@ -133,6 +137,9 @@ export interface TaskPatch {
 }
 
 export interface SettingsPatch {
+  theme?: ThemePreference;
+  openAIApiKey?: string;
+  openAIModel?: string;
   cloudClassifierEnabled?: boolean;
   overlayEnabled?: boolean;
   samplingIntervalSec?: number;
@@ -147,7 +154,12 @@ export interface CloudClassifier {
   classify(context: ClassificationContext): Promise<ClassificationResult | null>;
 }
 
+export const DEFAULT_OPENAI_MODEL = 'gpt-4.1-mini';
+
 export const DEFAULT_SETTINGS: Settings = {
+  theme: 'system',
+  openAIApiKey: '',
+  openAIModel: DEFAULT_OPENAI_MODEL,
   cloudClassifierEnabled: false,
   samplingIntervalSec: 60,
   overlayEnabled: true

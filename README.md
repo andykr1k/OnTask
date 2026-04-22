@@ -22,6 +22,34 @@ OnTask is a cross-platform `Electron + React + TypeScript` tray app that helps a
 - `npm run typecheck` runs TypeScript in strict mode
 - `npm test` runs the unit tests with Node's test runner
 
+## GitHub Actions
+
+The repo now includes three automation workflows under `.github/workflows/`:
+
+- `ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on both macOS and Windows for every pull request and every push to `main`
+- `dependency-review.yml` checks dependency changes on pull requests and fails if a newly introduced dependency has a known high-severity issue
+- `release.yml` builds release artifacts and publishes a GitHub Release whenever you push a tag like `v1.0.0`; it can also rebuild an existing tag manually with `workflow_dispatch`
+
+## Release Process
+
+To ship a new version through GitHub Releases:
+
+1. Update `package.json` to the new version, for example `1.0.1`
+2. Commit the version bump and related changes
+3. Create a matching git tag such as `v1.0.1`
+4. Push the branch and the tag
+
+Example:
+
+```bash
+git add .
+git commit -m "Release v1.0.1"
+git tag v1.0.1
+git push origin main --follow-tags
+```
+
+The release workflow verifies that the git tag matches the version in `package.json`, builds the macOS and Windows installers, uploads the artifacts to the workflow run, generates `SHA256SUMS.txt`, and publishes everything to the GitHub Release page.
+
 ## Installers
 
 Release artifacts are written to `release/`.
@@ -29,6 +57,17 @@ Release artifacts are written to `release/`.
 - macOS local builds currently produce unsigned artifacts, which are fine for local testing and direct sharing
 - Windows packaging is configured via `electron-builder` and emits an `nsis` installer when built on a Windows-capable environment
 - Build resources for the installer, including the app icon and DMG background, are generated with `npm run assets:generate`
+- On macOS, OnTask is meant to live in the menu bar as a tray app rather than behaving like a traditional Dock-first app
+- GitHub Release artifacts are currently unsigned unless you later add platform signing credentials to the workflow
+
+## macOS Permissions
+
+On current macOS builds, the two important paths are:
+
+- `System Settings > Privacy & Security > Accessibility`
+- `System Settings > Privacy & Security > Screen & System Audio Recording`
+
+If OnTask is not listed yet in either pane, use the `+` button and select `/Applications/OnTask.app`, then fully quit and reopen the app if the permission state does not refresh right away.
 
 ## Optional Cloud Classifier
 

@@ -18,6 +18,15 @@ const api = {
     ipcRenderer.invoke(IPC_CHANNELS.dismissOverlay, sampleId),
   openDashboard: (): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.openDashboard),
   openOnboarding: (): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.openOnboarding),
+  openSettings: (): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.openSettings),
+  requestAccessibilityAccess: (): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.requestAccessibilityAccess),
+  requestScreenRecordingAccess: (): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.requestScreenRecordingAccess),
+  openAccessibilitySettings: (): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.openAccessibilitySettings),
+  openScreenRecordingSettings: (): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.openScreenRecordingSettings),
   refreshPermissions: (): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.refreshPermissions),
   subscribeState: (listener: (snapshot: AppSnapshot) => void): (() => void) => {
     const wrapped = (_event: Electron.IpcRendererEvent, snapshot: AppSnapshot) => listener(snapshot);

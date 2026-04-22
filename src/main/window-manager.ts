@@ -1,7 +1,7 @@
 import { BrowserWindow, Menu, Tray, nativeImage, screen } from 'electron';
 import path from 'node:path';
 
-type WindowKind = 'tray' | 'dashboard' | 'overlay' | 'onboarding';
+type WindowKind = 'tray' | 'dashboard' | 'overlay' | 'onboarding' | 'settings';
 
 const TRAY_WIDTH = 430;
 const TRAY_HEIGHT = 740;
@@ -11,6 +11,8 @@ const OVERLAY_WIDTH = 396;
 const OVERLAY_HEIGHT = 320;
 const ONBOARDING_WIDTH = 760;
 const ONBOARDING_HEIGHT = 820;
+const SETTINGS_WIDTH = 980;
+const SETTINGS_HEIGHT = 860;
 
 const trayIconSvg = encodeURIComponent(`
   <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
@@ -21,8 +23,26 @@ const trayIconSvg = encodeURIComponent(`
   </svg>
 `);
 
-const createIcon = () =>
-  nativeImage.createFromDataURL(`data:image/svg+xml;charset=utf-8,${trayIconSvg}`);
+const trayTemplateSvg = encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+    <rect x="2.25" y="2.75" width="13.5" height="12" rx="3.2" fill="none" stroke="#000000" stroke-width="1.7"/>
+    <path d="M5.4 6.2h7.2" fill="none" stroke="#000000" stroke-linecap="round" stroke-width="1.5"/>
+    <path d="M5.4 9h4.4" fill="none" stroke="#000000" stroke-linecap="round" stroke-width="1.5"/>
+    <path d="M6.1 12.1l1.7 1.8 4-4.7" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+  </svg>
+`);
+
+const createIcon = () => {
+  if (process.platform === 'darwin') {
+    const image = nativeImage
+      .createFromDataURL(`data:image/svg+xml;charset=utf-8,${trayTemplateSvg}`)
+      .resize({ width: 18, height: 18 });
+    image.setTemplateImage(true);
+    return image;
+  }
+
+  return nativeImage.createFromDataURL(`data:image/svg+xml;charset=utf-8,${trayIconSvg}`);
+};
 
 export class WindowManager {
   private tray: Tray | null = null;
@@ -30,6 +50,7 @@ export class WindowManager {
   private dashboardWindow: BrowserWindow | null = null;
   private overlayWindow: BrowserWindow | null = null;
   private onboardingWindow: BrowserWindow | null = null;
+  private settingsWindow: BrowserWindow | null = null;
 
   constructor(private readonly devServerUrl: string | undefined) {}
 
@@ -37,6 +58,7 @@ export class WindowManager {
     onClick: () => void;
     onOpenDashboard: () => void;
     onOpenOnboarding: () => void;
+    onOpenSettings: () => void;
     onQuit: () => void;
   }): void {
     if (this.tray) {
@@ -55,6 +77,10 @@ export class WindowManager {
         {
           label: 'Open Dashboard',
           click: handlers.onOpenDashboard
+        },
+        {
+          label: 'Settings',
+          click: handlers.onOpenSettings
         },
         {
           label: 'Setup Permissions',
@@ -97,6 +123,13 @@ export class WindowManager {
     return window;
   }
 
+  showSettingsWindow(): BrowserWindow {
+    const window = this.ensureSettingsWindow();
+    window.show();
+    window.focus();
+    return window;
+  }
+
   showOverlayWindow(): BrowserWindow {
     const window = this.ensureOverlayWindow();
     this.positionOverlayWindow(window);
@@ -113,7 +146,8 @@ export class WindowManager {
       this.trayWindow,
       this.dashboardWindow,
       this.overlayWindow,
-      this.onboardingWindow
+      this.onboardingWindow,
+      this.settingsWindow
     ].filter(Boolean) as BrowserWindow[];
   }
 
@@ -190,6 +224,21 @@ export class WindowManager {
     }
 
     return this.onboardingWindow;
+  }
+
+  private ensureSettingsWindow(): BrowserWindow {
+    if (!this.settingsWindow) {
+      this.settingsWindow = this.createWindow('settings', {
+        width: SETTINGS_WIDTH,
+        height: SETTINGS_HEIGHT,
+        minWidth: 860,
+        minHeight: 760,
+        show: false,
+        title: 'OnTask Settings'
+      });
+    }
+
+    return this.settingsWindow;
   }
 
   private createWindow(

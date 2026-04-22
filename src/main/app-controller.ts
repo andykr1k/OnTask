@@ -2,7 +2,9 @@ import { app } from 'electron';
 import path from 'node:path';
 import {
   AppSnapshot,
+  DEFAULT_OPENAI_MODEL,
   OverlayPayload,
+  Settings,
   SettingsPatch,
   TaskDraft,
   TaskPatch
@@ -14,10 +16,7 @@ import { SettingsService } from '@main/services/settings-service';
 import { SampleService } from '@main/services/sample-service';
 import { PermissionsService } from '@main/services/permissions-service';
 import { createPlatformCollector } from '@main/services/platform-collector';
-import {
-  DisabledCloudClassifier,
-  OpenAICloudClassifier
-} from '@main/services/cloud-classifier';
+import { OpenAICloudClassifier } from '@main/services/cloud-classifier';
 import { MonitoringService } from '@main/services/monitoring-service';
 import { WindowManager } from '@main/window-manager';
 import { IPC_CHANNELS } from '@shared/ipc';
@@ -30,9 +29,7 @@ export class AppController {
   private readonly sampleService = new SampleService(this.database);
   private readonly permissionsService = new PermissionsService();
   private readonly platformCollector = createPlatformCollector();
-  private readonly cloudClassifier = process.env.OPENAI_API_KEY
-    ? new OpenAICloudClassifier(process.env.OPENAI_API_KEY)
-    : new DisabledCloudClassifier();
+  private readonly cloudClassifier = new OpenAICloudClassifier();
   private readonly windowManager = new WindowManager(process.env.ELECTRON_RENDERER_URL);
   private readonly monitoring = new MonitoringService(
     {
@@ -63,6 +60,9 @@ export class AppController {
   async init(): Promise<void> {
     await this.database.init();
     await this.settingsService.init();
+    const settings = await this.settingsService.getSettings();
+    this.configureCloudClassifier(settings);
+
     this.windowManager.initTray({
       onClick: () => {
         this.windowManager.toggleTrayWindow();
@@ -76,6 +76,10 @@ export class AppController {
         this.windowManager.showOnboardingWindow();
         void this.broadcastState();
       },
+      onOpenSettings: () => {
+        this.windowManager.showSettingsWindow();
+        void this.broadcastState();
+      },
       onQuit: () => {
         app.quit();
       }
@@ -83,12 +87,11 @@ export class AppController {
 
     const session = await this.sessionService.getCurrentSession();
     if (session) {
-      const settings = await this.settingsService.getSettings();
       await this.monitoring.start(session.id, settings, () => this.taskService.listTasks());
     }
 
     const permissions = this.permissionsService.getStatus();
-    if (permissions.screenRecording !== 'granted' || permissions.activeWindow !== 'granted') {
+    if (!this.hasRequiredPermissions(permissions)) {
       this.windowManager.showOnboardingWindow();
     }
   }
@@ -141,6 +144,13 @@ export class AppController {
       return;
     }
 
+    const permissions = this.permissionsService.getStatus();
+    if (!this.hasRequiredPermissions(permissions)) {
+      this.windowManager.showOnboardingWindow();
+      await this.broadcastState();
+      return;
+    }
+
     const session = await this.sessionService.startSession();
     const settings = await this.settingsService.getSettings();
     await this.monitoring.start(session.id, settings, () => this.taskService.listTasks());
@@ -156,6 +166,7 @@ export class AppController {
 
   async updateSettings(patch: SettingsPatch): Promise<void> {
     const settings = await this.settingsService.updateSettings(patch);
+    this.configureCloudClassifier(settings);
     await this.monitoring.reconfigure(settings);
     await this.broadcastState();
   }
@@ -181,6 +192,43 @@ export class AppController {
 
   async openOnboarding(): Promise<void> {
     this.windowManager.showOnboardingWindow();
+    await this.broadcastState();
+  }
+
+  async openSettings(): Promise<void> {
+    this.windowManager.showSettingsWindow();
+    await this.broadcastState();
+  }
+
+  async requestAccessibilityAccess(): Promise<void> {
+    const granted = this.permissionsService.requestAccessibilityAccess();
+    if (!granted) {
+      await this.permissionsService.openAccessibilitySettings();
+    }
+    await this.broadcastState();
+  }
+
+  async requestScreenRecordingAccess(): Promise<void> {
+    try {
+      await this.platformCollector.captureScreen();
+    } catch {
+      // A failed capture still helps surface the macOS permission state.
+    }
+
+    const permissions = this.permissionsService.getStatus();
+    if (permissions.screenRecording !== 'granted') {
+      await this.permissionsService.openScreenRecordingSettings();
+    }
+    await this.broadcastState();
+  }
+
+  async openAccessibilitySettings(): Promise<void> {
+    await this.permissionsService.openAccessibilitySettings();
+    await this.broadcastState();
+  }
+
+  async openScreenRecordingSettings(): Promise<void> {
+    await this.permissionsService.openScreenRecordingSettings();
     await this.broadcastState();
   }
 
@@ -220,5 +268,16 @@ export class AppController {
 
     this.overlay = null;
     this.windowManager.hideOverlayWindow();
+  }
+
+  private configureCloudClassifier(settings: Settings): void {
+    this.cloudClassifier.updateConfig({
+      apiKey: settings.openAIApiKey || process.env.OPENAI_API_KEY,
+      model: settings.openAIModel || process.env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL
+    });
+  }
+
+  private hasRequiredPermissions(permissions: AppSnapshot['permissions']): boolean {
+    return permissions.screenRecording === 'granted' && permissions.activeWindow === 'granted';
   }
 }

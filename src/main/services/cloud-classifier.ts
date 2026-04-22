@@ -1,4 +1,14 @@
-import { CloudClassifier, ClassificationContext, ClassificationResult } from '@shared/types';
+import {
+  CloudClassifier,
+  ClassificationContext,
+  ClassificationResult,
+  DEFAULT_OPENAI_MODEL
+} from '@shared/types';
+
+interface OpenAIClassifierConfig {
+  apiKey?: string;
+  model?: string;
+}
 
 interface OpenAIResponse {
   output?: Array<{
@@ -25,10 +35,17 @@ export class DisabledCloudClassifier implements CloudClassifier {
 }
 
 export class OpenAICloudClassifier implements CloudClassifier {
-  constructor(
-    private readonly apiKey: string | undefined,
-    private readonly model = process.env.OPENAI_MODEL ?? 'gpt-4.1-mini'
-  ) {}
+  private apiKey?: string;
+  private model = DEFAULT_OPENAI_MODEL;
+
+  constructor(config: OpenAIClassifierConfig = {}) {
+    this.updateConfig(config);
+  }
+
+  updateConfig(config: OpenAIClassifierConfig): void {
+    this.apiKey = config.apiKey?.trim() || undefined;
+    this.model = config.model?.trim() || DEFAULT_OPENAI_MODEL;
+  }
 
   async classify(context: ClassificationContext): Promise<ClassificationResult | null> {
     if (!this.apiKey || !context.screenshotBase64) {
